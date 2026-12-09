@@ -548,7 +548,7 @@ def _select_priority_task(
     for name in names:
         for task in tasks:
             task_name = _task_name(task)
-            if not task_name or task_name.strip().casefold() != name.casefold():
+            if not task_name or not _matches_grade_task(task_name, name):
                 continue
             selected = _build_selected_task(task, task_name)
             if _has_grade_value(selected):
@@ -556,6 +556,23 @@ def _select_priority_task(
             if fallback is None:
                 fallback = selected
     return fallback
+
+
+def _matches_grade_task(label: str, priority: str) -> bool:
+    """Recognize official district term labels as well as generic names."""
+    import re
+
+    label = label.strip().casefold()
+    priority = priority.casefold()
+    if label == priority:
+        return True
+    patterns = {
+        "semester grade": r"(?:s[1-4]\s*-\s*)?semester\s+[1-4]",
+        "quarter grade": r"(?:q[1-4]\s*-\s*)?quarter\s+[1-4]",
+        "trimester grade": r"(?:t[1-4]\s*-\s*)?trimester\s+[1-4]",
+        "term grade": r"(?:t[1-4]\s*-\s*)?term\s+[1-4]",
+    }
+    return bool(priority in patterns and re.fullmatch(patterns[priority], label))
 
 
 def _task_name(task: dict[str, Any]) -> str | None:
