@@ -451,6 +451,17 @@ def _extract_course_grades_from_overview(
                 course.get("gradingTasks") or [],
                 term_seq_by_id,
             )
+            # Log only schema and grading task labels, never scores or student data.
+            _LOGGER.debug(
+                "Grade overview schema: course_keys=%s task_schema=%s",
+                sorted(course.keys()),
+                [
+                    (str(_task_name(task)), sorted(task.keys()),
+                     _coerce_int(task.get("termID")) in term_seq_by_id,
+                     _has_grade_value(_build_selected_task(task, _task_name(task))))
+                    for task in course.get("gradingTasks") or []
+                ],
+            )
             final_grade = _select_final_grade_task(course.get("gradingTasks") or [])
             current_grade = term_grades.get(current_term_seq or 0, _blank_term_grade())
             course_name = course.get("courseName") or course_name_map.get(
