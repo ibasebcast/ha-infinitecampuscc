@@ -501,7 +501,28 @@ def _blank_term_grade() -> dict[str, Any]:
 
 
 def _select_term_task(tasks: list[dict[str, Any]]) -> dict[str, Any] | None:
-    return _select_priority_task(tasks, TERM_GRADE_PRIORITY)
+    selected = _select_priority_task(tasks, TERM_GRADE_PRIORITY)
+    if selected is not None and _has_grade_value(selected):
+        return selected
+
+    # Districts can name their official grading tasks differently. Accept
+    # an unambiguous graded task, but never guess between multiple tasks.
+    candidates = []
+    for task in tasks:
+        name = _task_name(task)
+        if not name:
+            continue
+        normalized = name.strip().casefold()
+        if any(word in normalized for word in (
+            "final", "exam", "assessment", "citizenship", "conduct", "effort"
+        )):
+            continue
+        value = _build_selected_task(task, name)
+        if _has_grade_value(value):
+            candidates.append(value)
+    if len(candidates) == 1:
+        return candidates[0]
+    return selected
 
 
 def _select_final_grade_task(tasks: list[dict[str, Any]]) -> dict[str, Any] | None:
