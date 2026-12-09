@@ -164,9 +164,29 @@ class InfiniteCampusDataUpdateCoordinator(
                     courses,
                     term_seq_by_id,
                 )
-                if not course_grades:
-                    course_grades = await _fetch_course_grades(
-                        self._client, person_id, courses, current_term_seq
+                # An overview may contain courses without any usable grades.
+                # Fetch details only for those courses, preserving valid overview data.
+                missing_grade_courses = [
+                    course for course in courses
+                    if course.section_id not in course_grades
+                    or not (
+                        any(_has_grade_value(value) for value in
+                            course_grades[course.section_id].term_grades.values())
+                        or _has_grade_value(course_grades[course.section_id].final_grade)
+                    )
+                ]
+                if missing_grade_courses:
+                    detail_grades = await _fetch_course_grades(
+                        self._client, person_id, missing_grade_courses, current_term_seq
+                    )
+                    for section_id, grade in detail_grades.items():
+                        if section_id not in course_grades or any(
+                            _has_grade_value(value) for value in grade.term_grades.values()
+                        ):
+                            course_grades[section_id] = grade
+                    _LOGGER.debug(
+                        "Grade detail fallback requested for %d courses; %d returned",
+                        len(missing_grade_courses), len(detail_grades),
                     )
 
                 missing_assignments = None
@@ -496,7 +516,7 @@ def _select_priority_task(
     for name in names:
         for task in tasks:
             task_name = _task_name(task)
-            if task_name != name:
+            if not task_name or task_name.strip().casefold() != name.casefold():
                 continue
             selected = _build_selected_task(task, task_name)
             if _has_grade_value(selected):
@@ -526,7 +546,7 @@ def _task_score_value(task: dict[str, Any]) -> str | None:
         if value is None:
             continue
         text = str(value).strip()
-        if text:
+        if text and text.casefold() not in {"n/a", "na", "none", "null", "in progress", "--"}:
             return text
     return None
 
