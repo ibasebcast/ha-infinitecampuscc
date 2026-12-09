@@ -568,7 +568,8 @@ def _matches_grade_task(label: str, priority: str) -> bool:
         return True
     patterns = {
         "semester grade": r"(?:s[1-4]\s*-\s*)?semester\s+[1-4]",
-        "quarter grade": r"(?:q[1-4]\s*-\s*)?quarter\s+[1-4]",
+        "quarter grade": r"(?:(?:q[1-4]\s*-\s*)?quarter\s+[1-4]|q[1-4]\s*-\s*report card)",
+        "final grade": r"\*?fg\s*-\s*final grade",
         "trimester grade": r"(?:t[1-4]\s*-\s*)?trimester\s+[1-4]",
         "term grade": r"(?:t[1-4]\s*-\s*)?term\s+[1-4]",
     }
